@@ -58,7 +58,7 @@ services:
       - RUNTIMESERVICE_DIST_VERBOSE_LOG=true
       - applyRuntimeDependenciesComparisonLogic=true
       - libraries.location.strategus=strategus
-      - DOCKER_IMAGE_DEFAULT=executionengine.azurecr.io/darwin-base:v0.1 # change docker image here
+      - DOCKER_IMAGE_DEFAULT=odysseusinc/r-hades:latest # change docker image here
       - ANALYSIS_MOUNT=/tmp/executions
       - DOCKER_ENABLE=true
       - RUNTIMESERVICE_DIST_ARCHIVEFOLDER=/dist/
@@ -194,7 +194,9 @@ password: ohdsi
 
 If this does not work then it is possible that the admin password did not get populated in the application database in which case it is possible to use docker exec and psql to jump into the arachne-datanode-postgres container and edit the users table with the correct encrypted password.
 
+## Additional links
 
+https://github.com/OHDSI/Arachne/tree/documentation/install/docker - contains example docker-compose files including one for windows.
 
 
 
