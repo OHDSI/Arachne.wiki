@@ -137,7 +137,23 @@ datanode.users.admin.lastName=Admin
 datanode.users.admin.password='$2a$10$JrltmCF6zqvfdpZTYOTM0uByU1Cx9C3X0x0iRQFqlXX3bTOEsWJae' # Bcrypt format
 ```
 
-## Runtime environments
+## Staring Application Stack
+
+Run the following command inside the directory:
+```
+docker compose -d up
+```
+
+The images will be downloaded so internet access is required and the application will start up. 
+
+If you did not change the port mapping in the docker compose file the app should be available at this link on your local machine at http://127.0.0.1:8080
+
+The default admin login will be
+username: admin
+password: ohdsi
+
+
+## Runtime Environments
 
 Runtime environment is a Docker image with preinstalled R and OHDSI R packages (HADES). The image is used to run the Docker container and execute the submitted analysis inside it. You can configure your own or one of the community images:
 `- DOCKER_IMAGE_DEFAULT=executionengine.azurecr.io/darwin-base:v0.1` above.
@@ -147,22 +163,6 @@ There are several runtime images that can be used maintained by different people
 ## Notes
 
 `datanode.users.admin.password` needs to be encrypted using bcyrpt which can be done online. https://www.javainuse.com/onlineBcrypt. 
-
-Now that you have a folder with the three required files and Docker installed we can start the app.
-
-Open the terminal and navigate to the "Arachne" folder with the three files. The run the command `docker compose up`.
-
-The images will be downloaded so internet access is required and the app will start up. 
-
-If you did not change the port mapping in the docker compose file the app should be available at this link on your local machine at http://127.0.0.1:8080
-
-
-If you encountered an error when starting up the app try restarting the containers individually. Sometimes there is a conflict or issue that arises during startup that can be fixed just by restarting the individual containers. To restart the container run the following commands.
-
-```
-docker restart arachne-execution-engine
-docker restart arachne-datanode
-```
 
 You may encounter a port conflict if you already have something running on port 81. In that case simply change the port in the docker compose file.
 
@@ -176,11 +176,6 @@ to
     - "127.0.0.1:8081:8080" # Port mapping (host:container)
 ```
 and the app will be available on port 8081
-
-
-The default admin login will be
-username: admin
-password: ohdsi
 
 
 ## Additional links
