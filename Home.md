@@ -10,8 +10,7 @@ This wiki provides documentation for the following use cases
 - Installing and customizing Arachne Datanode installation at your institution
 - Developing custom studies to run on Arachne
 - Creating runtime environments and plugging them into Arachne
-- Developing a library of standard analytics and plugging them into Arachne (TBD)
 - Running a study using Arachne Datanode
 
-If you have questions or issues please do not hesitate to open an issue on this github repo.
+If you have questions or issues please do not hesitate to open an issue on this Github repo.
 
