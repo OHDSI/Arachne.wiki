@@ -1,6 +1,6 @@
 # How to deploy Arachne Datanode using Docker
 
-These instructions are for Mac OS and Linux but should be very similar for Windows (with WSL). This page is a work in progress so if you find anything to be unclear, incorrect, or missing please open an issue on this repo.
+These instructions are for Mac OS and Linux and Windows (with WSL). If you find anything to be unclear, incorrect, or missing please open an issue on this repo.
 
 First install Docker on your machine - https://docs.docker.com/engine/install/
 
@@ -9,7 +9,6 @@ Next create a new folder somewhere on your computer. We will call it "Arachne" f
 Inside the folder you created you will need to create three text files.
 * docker-compose.yml - A YAML file that specifies the docker images to deploy and how they communicate, and what files are mounted from the host system into the docker images.
 * datanode.env - The environment variables used to configure datanode
-* descriptor_base.json - A json file that specifies the default R environment
 
 You will need to modify docker-compose.yml and datanode.env. There are examples in this repo and pasted below.
 
@@ -22,6 +21,7 @@ services:
   # Application Postgres Database
   arachne-datanode-postgres:
     image: postgres:15.5-alpine
+    pull_policy: always
     container_name: arachne-datanode-postgres
     restart: always
     logging:
@@ -41,7 +41,8 @@ services:
 
   # Execution Engine
   arachne-execution-engine:
-    image: odysseusinc/execution_engine:latest
+    image: odysseusinc/execution_engine:2.5.0
+    pull_policy: always
     platform: linux/amd64
     container_name: arachne-execution-engine
     restart: always
@@ -53,30 +54,31 @@ services:
       - /tmp:/tmp
       - /var/run/docker.sock:/var/run/docker.sock
       - /tmp/executions:/etc/executions
-      - /Users/adamblack/darwin/ArachneCompose:/dist # change this to your Arachne folder 
     environment:
-      - RUNTIMESERVICE_DIST_VERBOSE_LOG=true
       - applyRuntimeDependenciesComparisonLogic=true
       - libraries.location.strategus=strategus
-      - DOCKER_IMAGE_DEFAULT=odysseusinc/r-hades:latest # change docker image here
+      - DOCKER_IMAGE_DEFAULT=odysseusinc/r-hades:latest
+      - DOCKER_IMAGE_FILTER=odysseusinc/r-hades(.+)
       - ANALYSIS_MOUNT=/tmp/executions
-      - DOCKER_ENABLE=true
-      - RUNTIMESERVICE_DIST_ARCHIVEFOLDER=/dist/
+      - RUNTIMESERVICE_DIST_VERBOSE_LOG=true
+      - RUNTIMESERVICE_DIST_ARCHIVEFOLDER=/runtimes/
+      - RUNTIMESERVICE_DIST_DEFAULTDESCRIPTORFILE=descriptor_base.json
 
   # Arachne Datanode Service
   arachne-datanode:
     image: odysseusinc/arachne-datanode-ce:latest
-    platform: linux/amd64
+    pull_policy: always
     container_name: arachne-datanode
+    platform: linux/amd64
     restart: always
     networks:
       - arachne-network
     ports:
-      - "127.0.0.1:81:8080" # Port mapping (host:container)
+      - "8080:8080" # Port mapping (host:container)
     volumes:
       - arachne-datanode-files:/var/arachne/files  # Volume mount for Arachne data
     env_file:
-      - ~/darwin/ArachneCompose/datanode.env  # Environment variables file
+      - datanode.env  # Environment variables file
     depends_on:
       - arachne-datanode-postgres
       - arachne-execution-engine
@@ -94,8 +96,10 @@ networks:
 ## datanode.env example
 
 ```
-datanode.baseURL=http://host.docker.internal
-datanode.port=8082
+datanode.baseURL=http://arachne-datanode
+datanode.port=8080
+datanode.jwt.expiration=3600
+datanode.runMode=STANDALONE
 server.ssl.enabled=false
 
 executionEngine.protocol=https
@@ -126,25 +130,17 @@ authenticator.methods.db.config.fieldsToExtract.firstName=firstname
 authenticator.methods.db.config.fieldsToExtract.lastName=lastname
 authenticator.methods.db.config.fieldsToExtract.email=email
 
-security_method=db
-datanode_runMode=STANDALONE
-
+security.method=db
 datanode.users.admin.email=admin@mail.com
 datanode.users.admin.firstName=Datanode
 datanode.users.admin.lastName=Admin
-### example password is ohdsi, choose your own password and add it here after it has been hashed with bcrypt.
-datanode.users.admin.password="$2a$10$JrltmCF6zqvfdpZTYOTM0uByU1Cx9C3X0x0iRQFqlXX3bTOEsWJae"
-datanode.users.test.email=test@mail.com
-datanode.users.test.firstName=Test
-datanode.users.test.lastName=Test
-datanode.users.test.password=321
+datanode.users.admin.password='$2a$10$JrltmCF6zqvfdpZTYOTM0uByU1Cx9C3X0x0iRQFqlXX3bTOEsWJae' # Bcrypt format
 ```
 
-## descriptor_base.json example
+## Runtime environments
 
-This can be downloaded from https://storage.googleapis.com/arachne-datanode/descriptor_base.json
-
-This file contains a specification of R packages and versions. In prinicple this should match the default runtime Docker image specified with `- DOCKER_IMAGE_DEFAULT=executionengine.azurecr.io/darwin-base:v0.1` above.
+Runtime environment is a Docker image with preinstalled R and OHDSI R packages (HADES). The image is used to run the Docker container and execute the submitted analysis inside it. You can configure your own or one of the community images:
+`- DOCKER_IMAGE_DEFAULT=executionengine.azurecr.io/darwin-base:v0.1` above.
 
 There are several runtime images that can be used maintained by different people in the community including Odysseus, Broadsea, and Darwin. You can also build your own runtime environment and plug it into Arachne which is described in a different section of the wiki.
 
@@ -152,19 +148,13 @@ There are several runtime images that can be used maintained by different people
 
 `datanode.users.admin.password` needs to be encrypted using bcyrpt which can be done online. https://www.javainuse.com/onlineBcrypt. 
 
-I did encounter a bug where the admin password does not get populated in the database correctly and had to manually update it once we have the app running. We think this is fixed by surrounding the password value with quotes so you may not encounter this error.
-
-```
-datanode.users.admin.password="$2a$10$JrltmCF6zqvfdpZTYOTM0uByU1Cx9C3X0x0iRQFqlXX3bTOEsWJae" 
-```
-
 Now that you have a folder with the three required files and Docker installed we can start the app.
 
 Open the terminal and navigate to the "Arachne" folder with the three files. The run the command `docker compose up`.
 
 The images will be downloaded so internet access is required and the app will start up. 
 
-If you did not change the port mapping in the docker compose file the app should be available at this link on your local machine at http://127.0.0.1:81
+If you did not change the port mapping in the docker compose file the app should be available at this link on your local machine at http://127.0.0.1:8080
 
 
 If you encountered an error when starting up the app try restarting the containers individually. Sometimes there is a conflict or issue that arises during startup that can be fixed just by restarting the individual containers. To restart the container run the following commands.
@@ -179,7 +169,7 @@ You may encounter a port conflict if you already have something running on port 
 For example change
 
 ```
-    - "127.0.0.1:81:8080" # Port mapping (host:container)
+    - "127.0.0.1:8080:8080" # Port mapping (host:container)
 ```
 to 
 ```
@@ -192,11 +182,10 @@ The default admin login will be
 username: admin
 password: ohdsi
 
-If this does not work then it is possible that the admin password did not get populated in the application database in which case it is possible to use docker exec and psql to jump into the arachne-datanode-postgres container and edit the users table with the correct encrypted password.
 
 ## Additional links
 
-https://github.com/OHDSI/Arachne/tree/documentation/install/docker - contains example docker-compose files including one for windows.
+https://github.com/OHDSI/Arachne/tree/documentation/install/docker - contains example docker-compose files.
 
 
 
